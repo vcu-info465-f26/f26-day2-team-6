@@ -1,9 +1,9 @@
 {
   "base": "USD",
-  "start": "2026-10-28",
-  "end": "2026-11-27",
+  "start": "2026-10-29",
+  "end": "2026-11-28",
   "window_days": 30,
-  "generated": "2026-11-27",
+  "generated": "2026-11-28",
   "top": {
     "code": "LRD",
     "name": "Liberian Dollar",
