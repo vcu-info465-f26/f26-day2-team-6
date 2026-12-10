@@ -32,10 +32,18 @@ conn.execute("""CREATE TABLE exchange_rates (
     date TEXT,
     base_code TEXT,
     quote_code TEXT,
-    rate REAL
+    rate REAL,
+    source TEXT
 )""")
 # one row per rate on a given date, this grows every time we fetch
 # EX: 2026-09-17, USD, EUR, 0.92
+# `source` says which file the row came from: "daily" for one of our own
+# dated snapshots (the thing this project has actually been accumulating
+# since Sprint 1), or "history" for the one-time bulk pull in
+# rates_history.json, which exists only to give the Trend chart depth older
+# than this project. The dashboard's data-coverage toggle filters on this
+# column so "what we collected" and "everything available" are never
+# silently blended together.
 
 # load the most recent dated currencies snapshot from the data folder
 currency_files = sorted(DATA_DIR.glob("currencies_*.json"))
@@ -55,14 +63,16 @@ for currency in currency_names:
     )
 # loops through every currency and inserts it into the currencies table
 
-# load every dated rates snapshot in the data folder
+# load every dated rates snapshot in the data folder, tagging each row by
+# where it came from
 for path in sorted(DATA_DIR.glob("rates_*.json")):
+    source = "history" if path.name == "rates_history.json" else "daily"
     with open(path) as f:
         rate_rows = json.load(f)
     for row in rate_rows:
         conn.execute(
-            "INSERT INTO exchange_rates VALUES (?,?,?,?)",
-            (row["date"], row["base"], row["quote"], row["rate"]),
+            "INSERT INTO exchange_rates VALUES (?,?,?,?,?)",
+            (row["date"], row["base"], row["quote"], row["rate"], source),
         )
 # loops through every rate in every snapshot and inserts it into the exchange_rates table
 
@@ -72,6 +82,10 @@ for kind, count in conn.execute(
 ):
     print(f"  {kind}: {count}")
 print("exchange_rates rows:", conn.execute("SELECT COUNT(*) FROM exchange_rates").fetchone()[0])
+for src, count in conn.execute(
+    "SELECT source, COUNT(*) FROM exchange_rates GROUP BY source ORDER BY source"
+):
+    print(f"  {src}: {count}")
 
 conn.commit()
 conn.close()

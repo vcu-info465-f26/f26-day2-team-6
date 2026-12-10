@@ -101,21 +101,43 @@ def missing_type_column():
     return "type" not in columns
 
 
+def missing_source_column():
+    """True if the db predates tagging each rate row by which file it came from.
+
+    Such a database has no `source` column on `exchange_rates`, so the
+    data-coverage toggle below has nothing to filter on and it has to be
+    rebuilt even when its timestamp is newer than every json file.
+    """
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(exchange_rates)")}
+    except sqlite3.Error:
+        return True
+    return "source" not in columns
+
+
 def db_is_stale():
     """True if the db is missing, out of date, or built to the old schema."""
     if not DB_PATH.exists():
         return True
-    if missing_type_column():
+    if missing_type_column() or missing_source_column():
         return True
     built = DB_PATH.stat().st_mtime
     return any(p.stat().st_mtime > built for p in SRC_DATA_DIR.glob("*.json"))
 
 
 @st.cache_data
-def load_data(token):
+def load_data(token, view):
+    """`view` is "daily" (this project's own accumulated snapshots only) or
+    "all" (also blends in the one-time historical backfill). It's a real
+    argument, not something read off a variable outside the function, so a
+    change to it is its own cache key and never serves a stale frame from the
+    other view.
+    """
+    where = "" if view == "all" else "WHERE exchange_rates.source = 'daily'"
     with sqlite3.connect(DB_PATH) as conn:
         df_rates = pd.read_sql_query(
-            """
+            f"""
             SELECT exchange_rates.date,
                    exchange_rates.base_code,
                    exchange_rates.quote_code,
@@ -126,6 +148,7 @@ def load_data(token):
             FROM exchange_rates
             JOIN currencies
               ON exchange_rates.quote_code = currencies.currency_code
+            {where}
             """,
             conn,
         )
@@ -147,9 +170,30 @@ if db_is_stale():
         st.code(result.stderr or result.stdout)
         st.stop()
 
-rates = load_data(data_token())
+with st.sidebar:
+    st.header("Controls")
+    st.caption("These settings drive every tab.")
+    data_view_choice = st.radio(
+        "Data coverage",
+        ["Our daily snapshots", "All available history"],
+        index=0,
+        help=(
+            "Our daily snapshots is the time series this project has actually "
+            "accumulated itself, one dated file per day, since Sprint 1. All "
+            "available history also blends in a one-time historical pull from "
+            "the API, used only for long-range context on the Trend chart."
+        ),
+    )
+    st.divider()
+DATA_VIEW = "daily" if data_view_choice.startswith("Our daily") else "all"
+
+rates = load_data(data_token(), DATA_VIEW)
 if rates.empty:
-    st.info("The database does not contain any exchange-rate records yet.")
+    st.info(
+        "No exchange-rate records for this data-coverage setting yet."
+        if DATA_VIEW == "daily"
+        else "The database does not contain any exchange-rate records yet."
+    )
     st.stop()
 
 ALL_DAYS = rates["date"].dt.date
@@ -171,9 +215,13 @@ ASSET_TYPES = {
 CRYPTO_CODES = {code for code, kind in ASSET_TYPES.items() if kind == "crypto"}
 
 
-# These close over `rates`, which is itself cached and does not change during a
-# session. max_entries keeps a long history from pinning one frame per base
-# currency in memory on a small host.
+# `rates` now changes within a session, whenever the data-coverage toggle in
+# the sidebar flips, so every function below takes its frame as an explicit
+# argument rather than closing over the module-level `rates`. Streamlit's
+# cache keys on a function's arguments, not on outer variables it happens to
+# read, so a closure here would keep serving the other view's cached answer
+# after a toggle. max_entries keeps a long history from pinning one frame per
+# base currency in memory on a small host.
 @st.cache_data(max_entries=4)
 def redenominated(rates, threshold=10):
     """Currencies whose series contains a single-step jump of `threshold`x or more.
@@ -204,13 +252,13 @@ def redenominated(rates, threshold=10):
 
 
 @st.cache_data(max_entries=4)
-def rebased(base):
+def rebased(base, rates):
     return rebase(rates, base)
 
 
 @st.cache_data(max_entries=16)
-def changes_for(base, start, end):
-    frame = rebased(base)
+def changes_for(base, start, end, rates):
+    frame = rebased(base, rates)
     days = frame["date"].dt.date
     window = frame[(days >= start) & (days <= end)]
     # cryptocurrencies are compared with each other on their own tab, never
@@ -224,9 +272,9 @@ def changes_for(base, start, end):
 
 
 @st.cache_data(max_entries=16)
-def crypto_changes_for(base, start, end):
+def crypto_changes_for(base, start, end, rates):
     """The same calculation over cryptocurrencies only, for the Crypto tab."""
-    frame = rebased(base)
+    frame = rebased(base, rates)
     days = frame["date"].dt.date
     window = frame[(days >= start) & (days <= end)]
     window = window[window["quote_code"].isin(CRYPTO_CODES)]
@@ -419,10 +467,9 @@ def period_picker():
 
 
 # --- sidebar: the only place controls live ------------------------------------
+# The "Controls" header and data-coverage toggle are set earlier, before the
+# database is even loaded, since that toggle decides what `rates` contains.
 with st.sidebar:
-    st.header("Controls")
-    st.caption("These settings drive every tab.")
-
     # a base is something you hold and spend, so this stays on national
     # currencies: no crypto, no metals, no IMF units
     base_codes = sorted(
@@ -497,11 +544,24 @@ def esc(text):
     return text.replace("$", "\\$")
 
 
-changes, window, broken = changes_for(base_code, start_date, end_date)
-base_rates = rebased(base_code)
+changes, window, broken = changes_for(base_code, start_date, end_date, rates)
+base_rates = rebased(base_code, rates)
 
 st.title("Currency Exchange Rates")
 st.caption(f"{long_date(start_date)} to {long_date(end_date)}, measured against the {base_name}.")
+if DATA_VIEW == "daily":
+    st.caption(
+        "📊 Showing our own daily collection only (since Sprint 1). Switch to "
+        "“All available history” in the sidebar to add the one-time "
+        "historical backfill used for long-range context."
+    )
+else:
+    st.caption(
+        "📊 Showing all available history: our own daily collection plus a "
+        "one-time historical backfill from the API. Switch to “Our daily "
+        "snapshots” in the sidebar to see only what this project has "
+        "actually collected itself."
+    )
 
 if changes.empty:
     st.warning(
@@ -769,7 +829,7 @@ with tab_daily:
             # independent of the sidebar - otherwise the chart beside the summary
             # shows a different period than the summary is talking about
             if meta_start and meta_end and meta_top.get("code") and meta_bottom.get("code"):
-                sum_changes, sum_window, _ = changes_for("USD", meta_start, meta_end)
+                sum_changes, sum_window, _ = changes_for("USD", meta_start, meta_end, rates)
                 s_frames, s_labels, s_colors, s_dashes = [], [], [], []
                 for code in (meta_top["code"], meta_bottom["code"]):
                     track = sum_window[sum_window["quote_code"] == code]
@@ -1242,7 +1302,7 @@ with tab_trend:
 with tab_crypto:
     st.subheader(f"Cryptocurrencies against the {base_code}")
 
-    crypto_changes, crypto_window = crypto_changes_for(base_code, start_date, end_date)
+    crypto_changes, crypto_window = crypto_changes_for(base_code, start_date, end_date, rates)
 
     if crypto_changes.empty:
         st.info(
@@ -1450,10 +1510,17 @@ with tab_ask:
     st.caption(
         f"The chatbot sees one row per currency for {long_date(start_date)} to "
         f"{long_date(end_date)} in {base_code}: percent change, the rate on the first "
-        f"and last day, and what {money(amount)} would have become. Change the base, "
+        f"and last day, and what {money(amount)} would have become - plus the same for "
+        f"every cryptocurrency on the Crypto tab, kept in its own section. Anything "
+        f"redenominated out of the Rankings tab is left out here too, so it never hands "
+        f"the chatbot a meaningless percent change to repeat as fact. Change the base, "
         f"period or amount in the sidebar to change what it can see."
     )
     # build_chat_context summarises every currency into one line each, so the whole
-    # window fits in the prompt regardless of how many days it spans
-    data_context = build_chat_context(window, base_code, amount)
+    # window fits in the prompt regardless of how many days it spans. `broken` is the
+    # same redenomination list Rankings/Insights already exclude - drop it here too,
+    # or the chatbot would be handed (and asked to "quote exactly") a currency whose
+    # percent change is a units-mismatch artifact, not a real market move.
+    chat_window = window[~window["quote_code"].isin(broken)]
+    data_context = build_chat_context(chat_window, base_code, amount, crypto_window)
     show_chat(data_context)
