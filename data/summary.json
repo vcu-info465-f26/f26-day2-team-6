@@ -1,19 +1,19 @@
 {
   "base": "USD",
-  "start": "2026-11-15",
-  "end": "2026-12-15",
+  "start": "2026-11-16",
+  "end": "2026-12-16",
   "window_days": 30,
-  "generated": "2026-12-15",
+  "generated": "2026-12-16",
   "top": {
     "code": "LRD",
     "name": "Liberian Dollar",
-    "pct_change": 5.2375,
-    "hundred_becomes": 105.24
+    "pct_change": 4.6013,
+    "hundred_becomes": 104.6
   },
   "bottom": {
     "code": "MXN",
     "name": "Mexican Peso",
-    "pct_change": -6.535,
-    "hundred_becomes": 93.47
+    "pct_change": -6.4534,
+    "hundred_becomes": 93.55
   }
 }
