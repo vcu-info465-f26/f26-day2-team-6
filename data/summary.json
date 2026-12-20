@@ -1,19 +1,19 @@
 {
   "base": "USD",
-  "start": "2026-11-20",
-  "end": "2026-12-20",
+  "start": "2026-11-21",
+  "end": "2026-12-21",
   "window_days": 30,
-  "generated": "2026-12-19",
+  "generated": "2026-12-20",
   "top": {
     "code": "LRD",
     "name": "Liberian Dollar",
-    "pct_change": 4.2341,
-    "hundred_becomes": 104.23
+    "pct_change": 3.8979,
+    "hundred_becomes": 103.9
   },
   "bottom": {
     "code": "ZMW",
     "name": "Zambian Kwacha",
-    "pct_change": -6.3496,
-    "hundred_becomes": 93.65
+    "pct_change": -6.4722,
+    "hundred_becomes": 93.53
   }
 }
