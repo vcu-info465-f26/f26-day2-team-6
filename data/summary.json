@@ -1,19 +1,19 @@
 {
   "base": "USD",
-  "start": "2026-11-24",
-  "end": "2026-12-24",
+  "start": "2026-11-25",
+  "end": "2026-12-25",
   "window_days": 30,
-  "generated": "2026-12-24",
+  "generated": "2026-12-25",
   "top": {
-    "code": "BRL",
-    "name": "Brazilian Real",
-    "pct_change": 4.7437,
-    "hundred_becomes": 104.74
+    "code": "COP",
+    "name": "Colombian Peso",
+    "pct_change": 5.763,
+    "hundred_becomes": 105.76
   },
   "bottom": {
     "code": "ZMW",
     "name": "Zambian Kwacha",
-    "pct_change": -8.6895,
-    "hundred_becomes": 91.31
+    "pct_change": -8.4848,
+    "hundred_becomes": 91.52
   }
 }
