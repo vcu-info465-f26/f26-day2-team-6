@@ -1,19 +1,19 @@
 {
   "base": "USD",
-  "start": "2026-11-28",
-  "end": "2026-12-28",
+  "start": "2026-11-29",
+  "end": "2026-12-29",
   "window_days": 30,
-  "generated": "2026-12-27",
+  "generated": "2026-12-28",
   "top": {
     "code": "COP",
     "name": "Colombian Peso",
-    "pct_change": 4.3251,
-    "hundred_becomes": 104.33
+    "pct_change": 3.9675,
+    "hundred_becomes": 103.97
   },
   "bottom": {
     "code": "ZMW",
     "name": "Zambian Kwacha",
-    "pct_change": -8.2783,
-    "hundred_becomes": 91.72
+    "pct_change": -8.293,
+    "hundred_becomes": 91.71
   }
 }
