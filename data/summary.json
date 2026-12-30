@@ -1,19 +1,19 @@
 {
   "base": "USD",
-  "start": "2026-11-29",
-  "end": "2026-12-29",
+  "start": "2026-11-30",
+  "end": "2026-12-30",
   "window_days": 30,
-  "generated": "2026-12-29",
+  "generated": "2026-12-30",
   "top": {
-    "code": "PYG",
-    "name": "Paraguayan Guaran\u00ed",
-    "pct_change": 3.9121,
-    "hundred_becomes": 103.91
+    "code": "COP",
+    "name": "Colombian Peso",
+    "pct_change": 2.5016,
+    "hundred_becomes": 102.5
   },
   "bottom": {
     "code": "ZMW",
     "name": "Zambian Kwacha",
-    "pct_change": -8.4702,
-    "hundred_becomes": 91.53
+    "pct_change": -7.9803,
+    "hundred_becomes": 92.02
   }
 }
