@@ -1,19 +1,19 @@
 {
   "base": "USD",
-  "start": "2026-11-30",
-  "end": "2026-12-30",
+  "start": "2026-12-01",
+  "end": "2026-12-31",
   "window_days": 30,
-  "generated": "2026-12-30",
+  "generated": "2026-12-31",
   "top": {
-    "code": "COP",
-    "name": "Colombian Peso",
-    "pct_change": 2.5016,
-    "hundred_becomes": 102.5
+    "code": "BBD",
+    "name": "Barbadian Dollar",
+    "pct_change": 1.81,
+    "hundred_becomes": 101.81
   },
   "bottom": {
     "code": "ZMW",
     "name": "Zambian Kwacha",
-    "pct_change": -7.9803,
-    "hundred_becomes": 92.02
+    "pct_change": -7.2007,
+    "hundred_becomes": 92.8
   }
 }
