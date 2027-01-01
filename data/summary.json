@@ -1,19 +1,19 @@
 {
   "base": "USD",
-  "start": "2026-12-01",
-  "end": "2026-12-31",
+  "start": "2026-12-03",
+  "end": "2027-01-02",
   "window_days": 30,
-  "generated": "2026-12-31",
+  "generated": "2027-01-01",
   "top": {
-    "code": "BBD",
-    "name": "Barbadian Dollar",
-    "pct_change": 1.81,
-    "hundred_becomes": 101.81
+    "code": "ZWG",
+    "name": "Zimbabwe Gold",
+    "pct_change": 2.0765,
+    "hundred_becomes": 102.08
   },
   "bottom": {
     "code": "ZMW",
     "name": "Zambian Kwacha",
-    "pct_change": -7.2007,
-    "hundred_becomes": 92.8
+    "pct_change": -6.651,
+    "hundred_becomes": 93.35
   }
 }
